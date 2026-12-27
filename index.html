@@ -2,6 +2,9 @@
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>オセロ対戦</title>
+<meta name="description" content="招待されたオセロの対戦部屋です。">
+<meta property="og:title" content="オセロ対戦">
+<meta property="og:description" content="招待されたオセロの対戦部屋です。">
 <style>
 :root{color-scheme:light;--bg:#e9ede8;--ink:#16211b;--felt:#1f6f4a;--line:#134a31;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#101813;--ink:#e6ece7}}
@@ -28,7 +31,7 @@ i{display:block;border-radius:50%}
 </main>
 <div id="pop" hidden role="dialog" aria-label="結果" style="position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);width:min(80vw,320px);background:#fff;color:#000;border:1px solid #888;padding:36px 20px 28px;text-align:center">
 <button id="close" aria-label="閉じる" style="position:absolute;top:4px;right:6px;background:none;border:0;color:#000;font-size:1.4rem">×</button>
-あんたすげぇよ、最強だよ。
+<span id="poptext"></span>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script>
@@ -63,7 +66,7 @@ function draw(){
   $('score').textContent='黒 '+n(1)+'　白 '+n(-1);
   $('msg').textContent='あなたは'+(me>0?'黒':'白')+'。'+(S.turn===0?(d===0?'引き分けです':d*me>0?'あなたの勝ちです':'あなたの負けです'):(S.pass?'パスが発生しました。':'')+(S.turn===me?'あなたの番です':'相手の番です'));
   const won=S.turn===0&&S.board.reduce((a,v)=>a+v,0)*me>0;
-  if(won&&!shown)$('pop').hidden=false;
+  if(won&&!shown){$('poptext').textContent='あんたすげぇよ、最強だよ。';$('pop').hidden=false;}
   if(!won)$('pop').hidden=true;
   shown=won;
 }
