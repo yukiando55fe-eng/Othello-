@@ -58,8 +58,19 @@ function play(b,i,f,p){const n=b.slice();n[i]=p;for(const k of f)n[k]=p;return n
 const $=id=>document.getElementById(id);
 let S=null,me=0,conn=null,hint=-1,shown=false;
 const cells=Array.from({length:64},(_,i)=>{const c=document.createElement('button');c.setAttribute('aria-label',(i%8+1)+'列'+((i>>3)+1)+'行');c.onclick=()=>tap(i);$('board').appendChild(c);return c});
+let skullId=0;
+function skull(){
+  if(!S.skull||S.skull.id===skullId)return;
+  skullId=S.skull.id;
+  const r=cells[S.skull.at].getBoundingClientRect(),e=document.createElement('span');
+  e.textContent='💀';
+  e.style.cssText='position:fixed;pointer-events:none;text-align:center;left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;line-height:'+r.height+'px;font-size:'+r.width*.7+'px';
+  document.body.appendChild(e);
+  setTimeout(()=>e.remove(),1200);
+}
 function draw(){
   if(!S)return;
+  skull();
   const legal=S.turn===me?moves(S.board,me).map(m=>m[0]):[];
   cells.forEach((c,i)=>{const v=S.board[i],k=v?'s '+(v>0?'b':'w'):legal.includes(i)?(i===hint?'g':'d'):'';c.innerHTML=k?'<i class="'+k+'"></i>':''});
   const n=v=>S.board.filter(x=>x===v).length,d=n(1)-n(-1);

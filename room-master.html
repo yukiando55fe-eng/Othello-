@@ -51,8 +51,19 @@ function play(b,i,f,p){const n=b.slice();n[i]=p;for(const k of f)n[k]=p;return n
 const $=id=>document.getElementById(id);
 let S=null,me=0,conn=null,hint=-1,joined=false;
 const cells=Array.from({length:64},(_,i)=>{const c=document.createElement('button');c.setAttribute('aria-label',(i%8+1)+'列'+((i>>3)+1)+'行');c.onclick=()=>tap(i);$('board').appendChild(c);return c});
+let skullId=0;
+function skull(){
+  if(!S.skull||S.skull.id===skullId)return;
+  skullId=S.skull.id;
+  const r=cells[S.skull.at].getBoundingClientRect(),e=document.createElement('span');
+  e.textContent='💀';
+  e.style.cssText='position:fixed;pointer-events:none;text-align:center;left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;line-height:'+r.height+'px;font-size:'+r.width*.7+'px';
+  document.body.appendChild(e);
+  setTimeout(()=>e.remove(),1200);
+}
 function draw(){
   if(!S)return;
+  skull();
   const legal=S.turn===me?moves(S.board,me).map(m=>m[0]):[];
   cells.forEach((c,i)=>{const v=S.board[i],k=v?'s '+(v>0?'b':'w'):legal.includes(i)?(i===hint?'g':'d'):'';c.innerHTML=k?'<i class="'+k+'"></i>':''});
   const n=v=>S.board.filter(x=>x===v).length,d=n(1)-n(-1);
@@ -108,10 +119,22 @@ function sync(){
   const g=++gen;
   if(guide&&S.turn===me)setTimeout(()=>{if(g!==gen)return;const m=moves(S.board,me).sort((a,c)=>W[c[0]]-W[a[0]]);if(m.length){hint=best(S.board,me);draw()}},100);
 }
+// 悪手:打つと期待値が下がる手。全部下がる局面では下げ幅が最大の手だけ
+function judge(b,p,i){
+  const m=moves(b,p);if(m.length<2)return false;
+  const end=b.filter(v=>!v).length<=8;
+  deadline=Infinity;
+  const vals=m.map(([k,f])=>-search(play(b,k,f,p),-p,end?99:3,-Infinity,Infinity,false));
+  const v=vals[m.findIndex(x=>x[0]===i)],max=Math.max(...vals);
+  let base=max; // 終盤は読み切りなので、最善の結果が基準
+  if(!end){let t=0;for(let k=0;k<64;k++)t+=W[k]*b[k];base=t*p+10*(m.length-moves(b,-p).length)}
+  return max<base?v===Math.min(...vals)&&v<max:v<base;
+}
 function apply(i){
   const p=S.turn,f=flips(S.board,i,p);if(!f.length)return;
   const b=play(S.board,i,f,p),other=moves(b,-p).length,same=moves(b,p).length;
-  S={board:b,turn:other?-p:same?p:0,pass:!other&&!!same};sync();
+  const bad=judge(S.board,p,i);
+  S={board:b,turn:other?-p:same?p:0,pass:!other&&!!same,skull:bad?{at:i,id:Date.now()}:null};sync();
 }
 function tap(i){if(S.turn===me&&conn&&conn.open)apply(i)}
 const copy=document.createElement('button'),again=document.createElement('button');
