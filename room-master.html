@@ -49,7 +49,7 @@ function moves(b,p){
 function play(b,i,f,p){const n=b.slice();n[i]=p;for(const k of f)n[k]=p;return n}
 
 const $=id=>document.getElementById(id);
-let S=null,me=0,conn=null,hint=-1;
+let S=null,me=0,conn=null,hint=-1,joined=false;
 const cells=Array.from({length:64},(_,i)=>{const c=document.createElement('button');c.setAttribute('aria-label',(i%8+1)+'列'+((i>>3)+1)+'行');c.onclick=()=>tap(i);$('board').appendChild(c);return c});
 function draw(){
   if(!S)return;
@@ -58,6 +58,7 @@ function draw(){
   const n=v=>S.board.filter(x=>x===v).length,d=n(1)-n(-1);
   $('score').textContent='黒 '+n(1)+'　白 '+n(-1);
   $('msg').textContent='あなたは'+(me>0?'黒':'白')+'。'+(S.turn===0?(d===0?'引き分けです':d*me>0?'あなたの勝ちです':'あなたの負けです'):(S.pass?'パスが発生しました。':'')+(S.turn===me?'あなたの番です':'相手の番です'));
+  if(!conn||!conn.open)$('msg').textContent=joined?'相手が切断しました。再接続を待っています':'対戦相手にリンクを送って試合開始';
 }
 const R=[[120,-20,20,5],[-20,-40,-5,-5],[20,-5,15,3],[5,-5,3,3]];
 const W=Array.from({length:64},(_,i)=>{const x=i%8,y=i>>3;return R[Math.min(y,7-y)][Math.min(x,7-x)]});
@@ -122,11 +123,11 @@ again.onclick=()=>{if(confirm('先手後手を入れ替えて最初から始め�
 let taps=[];$('title').onclick=()=>{const t=Date.now();taps=taps.filter(x=>t-x<900);taps.push(t);if(taps.length===3){taps=[];guide=!guide;sync()}};
 function open(){
   const peer=new Peer(id);
-  peer.on('open',()=>{sync();if(!conn)$('msg').textContent='招待リンクを送って、相手の参加を待っています'});
+  peer.on('open',()=>{sync()});
   peer.on('connection',c=>{
     if(conn&&conn.open){c.on('open',()=>c.close());return}
     conn=c;
-    c.on('open',sync);
+    c.on('open',()=>{joined=true;sync()});
     c.on('data',d=>{if(S.turn===-me&&d&&Number.isInteger(d.move)&&d.move>=0&&d.move<64)apply(d.move)});
     c.on('close',()=>$('msg').textContent='相手が切断しました。再接続を待っています');
   });
