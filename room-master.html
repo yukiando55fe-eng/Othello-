@@ -136,16 +136,18 @@ function judge(b,p,i){
 // 接戦モード:僅差で勝てそうな手を選ぶ。劣勢なら自然と最善手になる
 function mild(b,p){
   let m=moves(b,p);
-  const end=b.filter(v=>!v).length<=9;
+  const end=b.filter(v=>!v).length<=10;
   deadline=Infinity;
   if(!end){ // 角を渡す手は候補から外す
     const x={9:0,14:7,49:56,54:63};
     const safe=m.filter(([i,f])=>!(i in x&&!b[x[i]])&&![0,7,56,63].some(c=>flips(play(b,i,f,p),c,-p).length&&!flips(b,c,-p).length));
     if(safe.length)m=safe;
   }
-  const vals=m.map(([i,f])=>[i,-search(play(b,i,f,p),-p,end?99:3,-Infinity,Infinity,false)]);
-  const goal=end?40000:20; // 終盤は4石差、中盤はわずかに優勢
+  const vals=m.map(([i,f])=>[i,-search(play(b,i,f,p),-p,end?99:5,-Infinity,Infinity,false)]);
+  const goal=end?80000:60; // 終盤は8石差、中盤はやや優勢
   const ok=end?vals.filter(x=>x[1]>0):vals;
+  // 目標に届かない局面では、手加減せず一番深く読んだ手を使う
+  if(!end&&!vals.some(x=>x[1]>=goal))return best(b,p);
   if(!ok.length)return vals.sort((a,c)=>c[1]-a[1])[0][0];
   return ok.sort((a,c)=>Math.abs(a[1]-goal)-Math.abs(c[1]-goal))[0][0];
 }
