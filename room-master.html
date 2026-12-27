@@ -19,6 +19,7 @@ i{display:block;border-radius:50%}
 .d{width:22%;height:22%;background:#0004}
 .g{width:40%;height:40%;background:#ffd54a}
 .btn{margin-left:6px;font-size:.85rem;background:none;border:1px solid currentColor;border-radius:6px;padding:6px 14px}
+.bar{flex-wrap:wrap;gap:6px}
 </style>
 </head><body><main>
 <h1 id="title">オセロ対戦</h1>
@@ -56,7 +57,7 @@ function skull(){
   if(!S.skull||S.skull.id===skullId)return;
   skullId=S.skull.id;
   const r=cells[S.skull.at].getBoundingClientRect(),e=document.createElement('span');
-  e.textContent='💀';
+  e.textContent=S.skull.mark;
   e.style.cssText='position:fixed;pointer-events:none;text-align:center;left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;line-height:'+r.height+'px;font-size:'+r.width*.7+'px';
   document.body.appendChild(e);
   setTimeout(()=>e.remove(),1200);
@@ -117,29 +118,52 @@ function sync(){
   if(conn&&conn.open)conn.send({s:S,you:-me});
   hint=-1;draw();
   const g=++gen;
-  if(guide&&S.turn===me)setTimeout(()=>{if(g!==gen)return;const m=moves(S.board,me).sort((a,c)=>W[c[0]]-W[a[0]]);if(m.length){hint=best(S.board,me);draw()}},100);
+  if(guide&&S.turn===me)setTimeout(()=>{if(g!==gen)return;const m=moves(S.board,me).sort((a,c)=>W[c[0]]-W[a[0]]);if(m.length){hint=(close?mild:best)(S.board,me);draw()}},100);
 }
 // 悪手:打つと期待値が下がる手。全部下がる局面では下げ幅が最大の手だけ
 function judge(b,p,i){
-  const m=moves(b,p);if(m.length<2)return false;
+  const m=moves(b,p);if(m.length<2)return null;
   const end=b.filter(v=>!v).length<=8;
   deadline=Infinity;
   const vals=m.map(([k,f])=>-search(play(b,k,f,p),-p,end?99:3,-Infinity,Infinity,false));
   const v=vals[m.findIndex(x=>x[0]===i)],max=Math.max(...vals);
   let base=max; // 終盤は読み切りなので、最善の結果が基準
   if(!end){let t=0;for(let k=0;k<64;k++)t+=W[k]*b[k];base=t*p+10*(m.length-moves(b,-p).length)}
-  return max<base?v===Math.min(...vals)&&v<max:v<base;
+  const min=Math.min(...vals);
+  if(v===max&&max>min)return '🐆';
+  return (max<base?v===min&&v<max:v<base)?'💀':null;
+}
+// 接戦モード:僅差で勝てそうな手を選ぶ。劣勢なら自然と最善手になる
+function mild(b,p){
+  let m=moves(b,p);
+  const end=b.filter(v=>!v).length<=9;
+  deadline=Infinity;
+  if(!end){ // 角を渡す手は候補から外す
+    const x={9:0,14:7,49:56,54:63};
+    const safe=m.filter(([i,f])=>!(i in x&&!b[x[i]])&&![0,7,56,63].some(c=>flips(play(b,i,f,p),c,-p).length&&!flips(b,c,-p).length));
+    if(safe.length)m=safe;
+  }
+  const vals=m.map(([i,f])=>[i,-search(play(b,i,f,p),-p,end?99:3,-Infinity,Infinity,false)]);
+  const goal=end?40000:20; // 終盤は4石差、中盤はわずかに優勢
+  const ok=end?vals.filter(x=>x[1]>0):vals;
+  if(!ok.length)return vals.sort((a,c)=>c[1]-a[1])[0][0];
+  return ok.sort((a,c)=>Math.abs(a[1]-goal)-Math.abs(c[1]-goal))[0][0];
 }
 function apply(i){
   const p=S.turn,f=flips(S.board,i,p);if(!f.length)return;
   const b=play(S.board,i,f,p),other=moves(b,-p).length,same=moves(b,p).length;
-  const bad=judge(S.board,p,i);
-  S={board:b,turn:other?-p:same?p:0,pass:!other&&!!same,skull:bad?{at:i,id:Date.now()}:null};sync();
+  // 黄色の手を打ったら必ず🐆
+  const mark=p===me&&i===hint?'🐆':judge(S.board,p,i);
+  S={board:b,turn:other?-p:same?p:0,pass:!other&&!!same,skull:mark?{at:i,id:Date.now(),mark}:null};sync();
 }
 function tap(i){if(S.turn===me&&conn&&conn.open)apply(i)}
 const copy=document.createElement('button'),again=document.createElement('button');
 copy.textContent='招待リンクをコピー';again.textContent='交代して新規';copy.className=again.className='btn';
-$('ctl').append(copy,again);
+const mode=document.createElement('button');mode.className='btn';
+let close=false;try{close=sessionStorage.getItem('othc')==='1'}catch(e){}
+const label=()=>mode.textContent='接戦:'+(close?'オン':'オフ');label();
+mode.onclick=()=>{close=!close;try{sessionStorage.setItem('othc',close?'1':'0')}catch(e){}label();sync()};
+$('ctl').append(mode,copy,again);
 const link=new URL('./?room='+id,location.href).href;
 copy.onclick=()=>navigator.clipboard.writeText(link).then(()=>copy.textContent='コピーしました',()=>prompt('このリンクを送ってください',link));
 again.onclick=()=>{if(confirm('先手後手を入れ替えて最初から始めますか?')){fresh(-me);sync()}};

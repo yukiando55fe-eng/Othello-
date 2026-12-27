@@ -63,7 +63,7 @@ function skull(){
   if(!S.skull||S.skull.id===skullId)return;
   skullId=S.skull.id;
   const r=cells[S.skull.at].getBoundingClientRect(),e=document.createElement('span');
-  e.textContent='💀';
+  e.textContent=S.skull.mark;
   e.style.cssText='position:fixed;pointer-events:none;text-align:center;left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;line-height:'+r.height+'px;font-size:'+r.width*.7+'px';
   document.body.appendChild(e);
   setTimeout(()=>e.remove(),1200);
