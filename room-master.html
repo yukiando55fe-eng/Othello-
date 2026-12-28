@@ -130,8 +130,15 @@ function judge(b,p,i){
   let base=max; // 終盤は読み切りなので、最善の結果が基準
   if(!end){let t=0;for(let k=0;k<64;k++)t+=W[k]*b[k];base=t*p+10*(m.length-moves(b,-p).length)}
   const min=Math.min(...vals);
+  const big=end?40000:40; // 「大きな差」の目安:終盤は4石
+  const second=vals.slice().sort((x,y)=>y-x)[1];
+  // 🐆:一番いい手
   if(v===max&&max>min)return '🐆';
-  return (max<base?v===min&&v<max:v<base)?'💀':null;
+  // 🐱:最善に近く、ほどよい手
+  if(max-v<=big/2&&v>min)return '🐱';
+  // 💀:大きく下がる手。全部下がる局面では最下位だけ
+  if(max<base)return v===min&&max-v>=big?'💀':null;
+  return base-v>=big?'💀':null;
 }
 // 接戦モード:僅差で勝てそうな手を選ぶ。劣勢なら自然と最善手になる
 function mild(b,p){
@@ -154,8 +161,9 @@ function mild(b,p){
 function apply(i){
   const p=S.turn,f=flips(S.board,i,p);if(!f.length)return;
   const b=play(S.board,i,f,p),other=moves(b,-p).length,same=moves(b,p).length;
-  // 黄色の手を打ったら必ず🐆
-  const mark=p===me&&i===hint?'🐆':judge(S.board,p,i);
+  let mark=judge(S.board,p,i);
+  // 黄色の手:通常モードは🐆、接戦モードの手加減した手は🐱
+  if(p===me&&i===hint&&moves(S.board,p).length>1&&mark!=='🐆')mark=close?'🐱':'🐆';
   S={board:b,turn:other?-p:same?p:0,pass:!other&&!!same,skull:mark?{at:i,id:Date.now(),mark}:null};sync();
 }
 function tap(i){if(S.turn===me&&conn&&conn.open)apply(i)}
