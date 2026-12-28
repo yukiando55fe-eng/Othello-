@@ -191,4 +191,4 @@ function open(){
   peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();setTimeout(open,3000)}else $('msg').textContent='通信エラー。再読み込みしてください'});
 }
 draw();open();
-</script></body></html>
+</script><script src="train.js"></script></body></html>
